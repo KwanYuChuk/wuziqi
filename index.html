@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>五子棋 · 單人離線對弈</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="mark-stone mark-black"></span>
+          <span class="mark-stone mark-white"></span>
+        </span>
+        <div>
+          <h1>五子棋</h1>
+          <p class="subtitle">單人離線人機對弈 · 15×15 標準棋盤</p>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <div id="turn-badge" class="turn-badge">
+          <span id="turn-dot" class="stone-dot black"></span>
+          <span id="turn-text">輪到您落子（黑棋）</span>
+        </div>
+        <div class="meta-pills">
+          <span class="pill" title="已走步數">第 <strong id="move-count">0</strong> 手</span>
+          <span class="pill" title="本局用時"><strong id="timer-display">00:00</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <!-- 棋盤區域 -->
+      <section class="board-stage" aria-label="五子棋棋盤">
+        <div class="board-frame">
+          <canvas id="gomoku-canvas" width="640" height="640"></canvas>
+          <div id="thinking-overlay" class="thinking-overlay hidden" aria-live="polite">
+            <span class="spinner"></span>
+            <span>電腦思考中…</span>
+          </div>
+          <div id="result-banner" class="result-banner hidden" role="dialog" aria-live="assertive">
+            <div class="result-card">
+              <div id="result-icon" class="result-icon">🏆</div>
+              <h2 id="result-title">恭喜獲勝！</h2>
+              <p id="result-desc">黑棋五子連珠，共計 25 手</p>
+              <div class="result-actions">
+                <button id="btn-banner-restart" class="btn btn-primary" type="button">再來一局</button>
+                <button id="btn-banner-review" class="btn btn-secondary" type="button">檢視棋盤</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側控制面板 -->
+      <aside class="control-panel">
+        <!-- 對局設定 -->
+        <div class="card">
+          <h2 class="card-title">對局設定</h2>
+
+          <div class="field-group">
+            <label class="field-label" for="difficulty-group">電腦難度</label>
+            <div id="difficulty-group" class="segmented" role="group" aria-label="電腦難度">
+              <button type="button" class="seg-btn" data-difficulty="easy">入門</button>
+              <button type="button" class="seg-btn active" data-difficulty="medium">進階</button>
+              <button type="button" class="seg-btn" data-difficulty="hard">大師</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="side-group">玩家執子</label>
+            <div id="side-group" class="segmented" role="group" aria-label="玩家執子">
+              <button type="button" class="seg-btn active" data-side="1">
+                <span class="stone-dot black small"></span>執黑先行
+              </button>
+              <button type="button" class="seg-btn" data-side="2">
+                <span class="stone-dot white small"></span>執白後手
+              </button>
+            </div>
+          </div>
+
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span>顯示手數編號</span>
+              <input type="checkbox" id="toggle-numbers" />
+              <span class="switch"></span>
+            </label>
+            <label class="toggle-row">
+              <span>顯示棋盤座標</span>
+              <input type="checkbox" id="toggle-coords" checked />
+              <span class="switch"></span>
+            </label>
+            <label class="toggle-row">
+              <span>落子音效</span>
+              <input type="checkbox" id="toggle-sound" checked />
+              <span class="switch"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 棋局操作 -->
+        <div class="card">
+          <h2 class="card-title">棋局操作</h2>
+          <div class="action-grid">
+            <button id="btn-restart" class="btn btn-primary" type="button">重新開局</button>
+            <button id="btn-undo" class="btn btn-secondary" type="button" disabled>悔棋 (Z)</button>
+            <button id="btn-hint" class="btn btn-secondary" type="button">提示 (H)</button>
+            <button id="btn-surrender" class="btn btn-danger-outline" type="button">認輸</button>
+          </div>
+        </div>
+
+        <!-- 本機戰績 -->
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">本機戰績</h2>
+            <button id="btn-reset-stats" class="link-btn" type="button">重設</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box win">
+              <span class="stat-value" id="stat-wins">0</span>
+              <span class="stat-label">勝場</span>
+            </div>
+            <div class="stat-box loss">
+              <span class="stat-value" id="stat-losses">0</span>
+              <span class="stat-label">敗場</span>
+            </div>
+            <div class="stat-box draw">
+              <span class="stat-value" id="stat-draws">0</span>
+              <span class="stat-label">和局</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 快捷說明 -->
+        <div class="card tips-card">
+          <h2 class="card-title">規則與快捷鍵</h2>
+          <ul class="tips-list">
+            <li>黑棋先行，白棋後手，橫、直或斜線率先連成五子即獲勝。</li>
+            <li>快捷鍵：<code>Z</code> 悔棋、<code>H</code> 提示、<code>R</code> 新局。</li>
+            <li>完全離線運行，戰績儲存在瀏覽器本機空間。</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="ai.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
